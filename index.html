@@ -208,6 +208,7 @@ const state={
   a:{x:3,y:1}, b:{x:1,y:3},
   k:2,               // 数乘系数
   mode:'tri',        // 加法法则 tri/para
+  f1:{x:3,y:2}, f2:{x:2,y:-2},  // 力的合成
 };
 let current='basic';
 
@@ -380,6 +381,113 @@ dot:{
       <div class="stat"><span>关系</span><b style="color:${col}">${rel}</b></div>
       <div class="formula">a·b = x₁x₂ + y₁y₂ = |a||b|cosθ</div>
       <div style="margin-top:8px" class="tag">💡 点积 = 0 ⟺ 两向量垂直，这是判断垂直最快的方法</div>
+    </div>`;
+  }
+},
+/* ---- 6. 共线(平行)判定 ---- */
+para:{
+  name:'⑥ 共线判定',
+  hint:'拖到两根箭头在一条线上,看判定亮起',
+  setup(){
+    handles=[
+      {v:()=>state.a,set:v=>state.a=v,color:'#4cc9f0'},
+      {v:()=>state.b,set:v=>state.b=v,color:'#f72585'},
+    ];
+  },
+  draw(){
+    const a=state.a,b=state.b;
+    const cross=a.x*b.y-a.y*b.x;
+    if(Math.abs(cross)<0.4){
+      const L=len(a)||1e-9,d={x:a.x/L,y:a.y/L};
+      const p1=toScr({x:-d.x*9,y:-d.y*9}),p2=toScr({x:d.x*9,y:d.y*9});
+      ctx.save();ctx.strokeStyle='#7cf03a';ctx.setLineDash([6,6]);ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.stroke();ctx.restore();
+    }
+    arrow({x:0,y:0},a,'#4cc9f0',4,'a');
+    arrow({x:0,y:0},b,'#f72585',4,'b');
+    handle(a,'#4cc9f0');handle(b,'#f72585');
+  },
+  side(){
+    const a=state.a,b=state.b;
+    const cross=round(a.x*b.y-a.y*b.x,2);
+    const near=Math.abs(cross)<0.4;
+    const k=round((a.x*b.x+a.y*b.y)/((len(a)**2)||1e-9),2);
+    return `<div class="card">
+      <h3>📏 怎么判断两向量平行?</h3>
+      <p>不用量角度!只看一个数:<b>x₁y₂ − x₂y₁</b>。它等于 0,两向量就<b>共线(平行)</b>。
+      它其实是平行四边形的「面积」——面积为 0,说明压扁成一条线了。</p>
+      <div class="stat"><span>x₁y₂ − x₂y₁</span><b style="color:${near?'#7cf03a':'#f72585'}">${cross}</b></div>
+      <div class="stat"><span>判定</span><b style="color:${near?'#7cf03a':'#f72585'}">${near?'✅ 共线(平行)':'❌ 不平行'}</b></div>
+      ${near?`<div class="stat"><span>此时 b ≈ k·a，k</span><b>${k}</b></div>`:''}
+      <div class="formula">a ∥ b ⟺ x₁y₂ − x₂y₁ = 0</div>
+    </div>`;
+  }
+},
+/* ---- 7. 单位向量 ---- */
+unit:{
+  name:'⑦ 单位向量',
+  hint:'拖动 a,绿色永远顶在单位圆上',
+  setup(){
+    handles=[{v:()=>state.a,set:v=>state.a=v,color:'#4cc9f0'}];
+  },
+  draw(){
+    const a=state.a,L=len(a)||1e-9,u={x:a.x/L,y:a.y/L};
+    ctx.save();ctx.beginPath();ctx.arc(ORG.x,ORG.y,SCALE,0,7);
+    ctx.strokeStyle='#3a4574';ctx.setLineDash([4,5]);ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+    arrow({x:0,y:0},a,'#4cc9f0',4,'a');
+    arrow({x:0,y:0},u,'#7cf03a',5,'â');
+    handle(a,'#4cc9f0');
+  },
+  side(){
+    const a=state.a,L=len(a)||1e-9,u={x:a.x/L,y:a.y/L};
+    return `<div class="card">
+      <h3>🧭 单位向量:只保留方向</h3>
+      <p>把 a 除以它自己的长度,就得到<b>长度恰好为 1</b> 的 <span style="color:#7cf03a">â</span>。
+      它和 a 同方向,但只用来表示「朝哪个方向」——游戏里角色的朝向就是这么存的。</p>
+      <div class="stat"><span>|a|</span><b>${round(L,2)}</b></div>
+      <div class="stat"><span><span class="dot" style="background:#7cf03a"></span>â = a/|a|</span><b>(${round(u.x,2)}, ${round(u.y,2)})</b></div>
+      <div class="stat"><span>|â| 验证</span><b style="color:#7cf03a">${round(len(u),2)}</b></div>
+      <div class="formula">â = a / |a|</div>
+      <div style="margin-top:8px" class="tag">💡 无论 a 多长,â 的头永远落在这个虚线圆(单位圆)上</div>
+    </div>`;
+  }
+},
+/* ---- 8. 力的合成 ---- */
+force:{
+  name:'⑧ 力的合成🚗',
+  hint:'两个人各拉一根绳,拖动改变拉力',
+  setup(){
+    handles=[
+      {v:()=>state.f1,set:v=>state.f1=v,color:'#4cc9f0'},
+      {v:()=>state.f2,set:v=>state.f2=v,color:'#f72585'},
+    ];
+  },
+  draw(){
+    const f1=state.f1,f2=state.f2,r={x:f1.x+f2.x,y:f1.y+f2.y};
+    arrow(f1,r,'#f72585',1.5,null,true);
+    arrow(f2,r,'#4cc9f0',1.5,null,true);
+    arrow({x:0,y:0},f1,'#4cc9f0',4,'F₁');
+    arrow({x:0,y:0},f2,'#f72585',4,'F₂');
+    arrow({x:0,y:0},r,'#ffd166',6,'合力');
+    handle(f1,'#4cc9f0');handle(f2,'#f72585');
+    // 原点画个小车
+    ctx.font='22px serif';ctx.textAlign='center';ctx.fillText('🚗',ORG.x,ORG.y+8);
+  },
+  side(){
+    const f1=state.f1,f2=state.f2,r={x:f1.x+f2.x,y:f1.y+f2.y};
+    const d=f1.x*f2.x+f1.y*f2.y;
+    let cos=d/((len(f1)||1e-9)*(len(f2)||1e-9));cos=Math.max(-1,Math.min(1,cos));
+    const ang=round(Math.acos(cos)*180/Math.PI);
+    return `<div class="card">
+      <h3>🚗 两个人一起拉车</h3>
+      <p>两个人朝不同方向拉(把每格当作 1 牛顿),车实际受到的是<b>合力</b>(黄箭头)。
+      看一个有意思的事:两人越是朝<b>同一方向</b>拉,合力越大;<b>对着拉</b>就互相抵消。</p>
+      <div class="stat"><span><span class="dot" style="background:#4cc9f0"></span>F₁ 大小</span><b>${round(len(f1),2)} N</b></div>
+      <div class="stat"><span><span class="dot" style="background:#f72585"></span>F₂ 大小</span><b>${round(len(f2),2)} N</b></div>
+      <div class="stat"><span>两力夹角</span><b>${ang}°</b></div>
+      <div class="stat"><span><span class="dot" style="background:#ffd166"></span>合力大小</span><b style="color:#ffd166">${round(len(r),2)} N</b></div>
+      <div class="formula">合力 = F₁ + F₂(平行四边形法则)</div>
+      <div style="margin-top:8px" class="tag">💡 试试把两个力拖成几乎相反的方向,合力会变得很小</div>
     </div>`;
   }
 },
